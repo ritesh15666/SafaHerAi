@@ -3,6 +3,8 @@ package com.example.safeherai.data.network;
 import android.content.Context;
 import com.example.safeherai.security.TokenManager;
 
+import java.util.concurrent.TimeUnit;
+
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.logging.HttpLoggingInterceptor;
@@ -19,9 +21,13 @@ public class ApiClient {
 
     public static ApiService getApiService(Context context) {
         HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
-        logging.setLevel(HttpLoggingInterceptor.Level.BASIC);
+        logging.setLevel(HttpLoggingInterceptor.Level.BODY);
 
         OkHttpClient.Builder clientBuilder = new OkHttpClient.Builder()
+                .connectTimeout(30, TimeUnit.SECONDS)
+                .writeTimeout(60, TimeUnit.SECONDS)
+                .readTimeout(180, TimeUnit.SECONDS)
+                .callTimeout(240, TimeUnit.SECONDS)
                 .addInterceptor(logging);
 
         if (context != null) {

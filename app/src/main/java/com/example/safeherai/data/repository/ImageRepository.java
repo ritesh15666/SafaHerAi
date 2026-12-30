@@ -1,6 +1,7 @@
 package com.example.safeherai.data.repository;
 
 import android.content.Context;
+import android.util.Log;
 
 import com.example.safeherai.data.model.ProtectedImage;
 import com.example.safeherai.data.model.VerifyResult;
@@ -8,6 +9,10 @@ import com.example.safeherai.data.network.ApiClient;
 import com.example.safeherai.data.network.ApiService;
 
 import java.io.File;
+import java.io.IOException;
+import java.net.ConnectException;
+import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
 import java.util.List;
 
 import okhttp3.MediaType;
@@ -18,6 +23,7 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 public class ImageRepository {
+    private static final String TAG = "ImageRepository";
     private final ApiService apiService;
 
     public ImageRepository(Context context) {
@@ -27,6 +33,31 @@ public class ImageRepository {
     public interface RepositoryCallback<T> {
         void onSuccess(T result);
         void onError(String error);
+    }
+
+    private String parseErrorBody(Response<?> response) {
+        try {
+            if (response.errorBody() != null) {
+                String errorJson = response.errorBody().string();
+                Log.e(TAG, "Server error body: " + errorJson);
+                return "Error (" + response.code() + "): " + errorJson;
+            }
+        } catch (IOException e) {
+            Log.e(TAG, "Failed to parse error body", e);
+        }
+        return "Server error: HTTP " + response.code() + " " + response.message();
+    }
+
+    private String getReadableExceptionMessage(Throwable t) {
+        Log.e(TAG, "Network exception", t);
+        if (t instanceof SocketTimeoutException) {
+            return "Connection timed out. The backend server (Render) may be waking up from cold start or processing a large image. Please try again.";
+        } else if (t instanceof UnknownHostException) {
+            return "Unable to connect to server. Please check your internet connection.";
+        } else if (t instanceof ConnectException) {
+            return "Connection refused. The server may be offline.";
+        }
+        return "Network error: " + (t.getMessage() != null ? t.getMessage() : "Unknown error");
     }
 
     public void protectImage(File file, boolean invisibleWatermark, boolean ownershipFingerprint,
@@ -47,13 +78,13 @@ public class ImageRepository {
                         if (response.isSuccessful() && response.body() != null) {
                             callback.onSuccess(response.body());
                         } else {
-                            callback.onError("Protection failed: " + response.message());
+                            callback.onError(parseErrorBody(response));
                         }
                     }
 
                     @Override
                     public void onFailure(Call<ProtectedImage> call, Throwable t) {
-                        callback.onError("Network error: " + t.getMessage());
+                        callback.onError(getReadableExceptionMessage(t));
                     }
                 });
     }
@@ -65,13 +96,13 @@ public class ImageRepository {
                 if (response.isSuccessful() && response.body() != null) {
                     callback.onSuccess(response.body());
                 } else {
-                    callback.onError("Failed to fetch images: " + response.message());
+                    callback.onError(parseErrorBody(response));
                 }
             }
 
             @Override
             public void onFailure(Call<List<ProtectedImage>> call, Throwable t) {
-                callback.onError("Network error: " + t.getMessage());
+                callback.onError(getReadableExceptionMessage(t));
             }
         });
     }
@@ -83,13 +114,13 @@ public class ImageRepository {
                 if (response.isSuccessful() && response.body() != null) {
                     callback.onSuccess(response.body());
                 } else {
-                    callback.onError("Failed to fetch details: " + response.message());
+                    callback.onError(parseErrorBody(response));
                 }
             }
 
             @Override
             public void onFailure(Call<ProtectedImage> call, Throwable t) {
-                callback.onError("Network error: " + t.getMessage());
+                callback.onError(getReadableExceptionMessage(t));
             }
         });
     }
@@ -101,13 +132,13 @@ public class ImageRepository {
                 if (response.isSuccessful() && response.body() != null) {
                     callback.onSuccess(response.body());
                 } else {
-                    callback.onError("Verification failed: " + response.message());
+                    callback.onError(parseErrorBody(response));
                 }
             }
 
             @Override
             public void onFailure(Call<VerifyResult> call, Throwable t) {
-                callback.onError("Network error: " + t.getMessage());
+                callback.onError(getReadableExceptionMessage(t));
             }
         });
     }
@@ -119,13 +150,13 @@ public class ImageRepository {
                 if (response.isSuccessful()) {
                     callback.onSuccess(null);
                 } else {
-                    callback.onError("Deletion failed: " + response.message());
+                    callback.onError(parseErrorBody(response));
                 }
             }
 
             @Override
             public void onFailure(Call<Void> call, Throwable t) {
-                callback.onError("Network error: " + t.getMessage());
+                callback.onError(getReadableExceptionMessage(t));
             }
         });
     }

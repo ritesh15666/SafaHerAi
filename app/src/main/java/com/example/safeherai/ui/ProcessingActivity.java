@@ -4,6 +4,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.View;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -12,6 +14,7 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.example.safeherai.R;
 import com.example.safeherai.ui.viewmodel.ProtectionViewModel;
+import com.google.android.material.button.MaterialButton;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -20,6 +23,11 @@ import java.io.InputStream;
 public class ProcessingActivity extends AppCompatActivity {
     private ProtectionViewModel viewModel;
     private TextView tvStatusMessage;
+    private ProgressBar progressBar;
+    private MaterialButton btnRetry, btnCancel;
+    private File imageFile;
+    private boolean watermark, fingerprint, removeMeta;
+    private String strength;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -27,13 +35,17 @@ public class ProcessingActivity extends AppCompatActivity {
         setContentView(R.layout.activity_processing);
 
         tvStatusMessage = findViewById(R.id.tvStatusMessage);
+        progressBar = findViewById(R.id.progressBar);
+        btnRetry = findViewById(R.id.btnRetry);
+        btnCancel = findViewById(R.id.btnCancel);
+
         viewModel = new ViewModelProvider(this).get(ProtectionViewModel.class);
 
         String uriString = getIntent().getStringExtra("image_uri");
-        boolean watermark = getIntent().getBooleanExtra("watermark", true);
-        boolean fingerprint = getIntent().getBooleanExtra("fingerprint", true);
-        boolean removeMeta = getIntent().getBooleanExtra("remove_metadata", false);
-        String strength = getIntent().getStringExtra("strength");
+        watermark = getIntent().getBooleanExtra("watermark", true);
+        fingerprint = getIntent().getBooleanExtra("fingerprint", true);
+        removeMeta = getIntent().getBooleanExtra("remove_metadata", false);
+        strength = getIntent().getStringExtra("strength");
         if (strength == null) strength = "standard";
 
         if (uriString == null) {
@@ -46,6 +58,7 @@ public class ProcessingActivity extends AppCompatActivity {
 
         viewModel.currentProtectedImage.observe(this, protectedImage -> {
             if (protectedImage != null) {
+                tvStatusMessage.setText("Protection successful! Loading result...");
                 Intent intent = new Intent(ProcessingActivity.this, ProtectionSuccessActivity.class);
                 intent.putExtra("protected_image", protectedImage);
                 startActivity(intent);
@@ -55,19 +68,38 @@ public class ProcessingActivity extends AppCompatActivity {
 
         viewModel.errorMessage.observe(this, error -> {
             if (error != null) {
-                Toast.makeText(this, error, Toast.LENGTH_LONG).show();
-                finish();
+                progressBar.setVisibility(View.GONE);
+                tvStatusMessage.setText("Protection Failed:\n" + error);
+                btnRetry.setVisibility(View.VISIBLE);
             }
         });
 
+        btnRetry.setOnClickListener(v -> {
+            btnRetry.setVisibility(View.GONE);
+            progressBar.setVisibility(View.VISIBLE);
+            startProtection();
+        });
+
+        btnCancel.setOnClickListener(v -> finish());
+
         try {
-            File imageFile = getFileFromUri(this, uri);
-            tvStatusMessage.setText("Uploading image & generating ownership fingerprint...");
-            viewModel.protectImage(imageFile, watermark, fingerprint, removeMeta, strength);
+            imageFile = getFileFromUri(this, uri);
+            startProtection();
         } catch (Exception e) {
-            Toast.makeText(this, "Failed to read image: " + e.getMessage(), Toast.LENGTH_LONG).show();
-            finish();
+            tvStatusMessage.setText("Failed to read image: " + e.getMessage());
+            progressBar.setVisibility(View.GONE);
         }
+    }
+
+    private void startProtection() {
+        if (imageFile == null || !imageFile.exists()) {
+            tvStatusMessage.setText("Error: Image file not found.");
+            progressBar.setVisibility(View.GONE);
+            btnRetry.setVisibility(View.VISIBLE);
+            return;
+        }
+        tvStatusMessage.setText("Uploading image & generating ownership fingerprint (Connecting to backend)...");
+        viewModel.protectImage(imageFile, watermark, fingerprint, removeMeta, strength);
     }
 
     private File getFileFromUri(Context context, Uri uri) throws Exception {

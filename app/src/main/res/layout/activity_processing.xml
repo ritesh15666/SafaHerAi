@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/safeher_bg"
@@ -18,19 +19,40 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="32dp"
-        android:text="Protecting Your Image..."
+        android:text="Protecting Your Image"
         android:textColor="@color/safeher_text_main"
         android:textSize="22sp"
         android:textStyle="bold" />
 
     <TextView
         android:id="@+id/tvStatusMessage"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:text="Uploading &amp; applying secure fingerprint..."
+        android:gravity="center"
+        android:text="Uploading image &amp; generating ownership fingerprint..."
         android:textColor="@color/safeher_text_secondary"
-        android:textSize="14sp"
-        android:gravity="center" />
+        android:textSize="14sp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnRetry"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:backgroundTint="@color/safeher_primary"
+        android:text="Retry Protection"
+        android:visibility="gone"
+        app:cornerRadius="12dp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnCancel"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Cancel"
+        android:textColor="@color/safeher_text_secondary"
+        app:cornerRadius="12dp"
+        app:strokeColor="@color/safeher_divider" />
 
 </LinearLayout>
