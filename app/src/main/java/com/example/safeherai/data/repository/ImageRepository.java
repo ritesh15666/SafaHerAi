@@ -60,18 +60,19 @@ public class ImageRepository {
         return "Network error: " + (t.getMessage() != null ? t.getMessage() : "Unknown error");
     }
 
-    public void protectImage(File file, boolean invisibleWatermark, boolean ownershipFingerprint,
+    public void protectImage(File file, boolean visibleWatermark, boolean invisibleWatermark, boolean ownershipFingerprint,
                              boolean removeMetadata, String protectionStrength,
                              RepositoryCallback<ProtectedImage> callback) {
         RequestBody requestFile = RequestBody.create(MediaType.parse("image/*"), file);
         MultipartBody.Part body = MultipartBody.Part.createFormData("file", file.getName(), requestFile);
 
+        RequestBody visibleBody = RequestBody.create(MediaType.parse("text/plain"), String.valueOf(visibleWatermark));
         RequestBody invisibleBody = RequestBody.create(MediaType.parse("text/plain"), String.valueOf(invisibleWatermark));
         RequestBody fingerprintBody = RequestBody.create(MediaType.parse("text/plain"), String.valueOf(ownershipFingerprint));
         RequestBody removeMetaBody = RequestBody.create(MediaType.parse("text/plain"), String.valueOf(removeMetadata));
         RequestBody strengthBody = RequestBody.create(MediaType.parse("text/plain"), protectionStrength);
 
-        apiService.protectImage(body, invisibleBody, fingerprintBody, removeMetaBody, strengthBody)
+        apiService.protectImage(body, visibleBody, invisibleBody, fingerprintBody, removeMetaBody, strengthBody)
                 .enqueue(new Callback<ProtectedImage>() {
                     @Override
                     public void onResponse(Call<ProtectedImage> call, Response<ProtectedImage> response) {

@@ -13,7 +13,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 
 public class ProtectionConfigActivity extends AppCompatActivity {
-    private SwitchMaterial switchWatermark, switchFingerprint, switchMetadata;
+    private SwitchMaterial switchVisibleWatermark, switchInvisibleWatermark, switchFingerprint, switchMetadata;
     private RadioButton radioHigh;
     private String imageUriString;
 
@@ -30,7 +30,8 @@ public class ProtectionConfigActivity extends AppCompatActivity {
         }
 
         ImageButton btnBack = findViewById(R.id.btnBack);
-        switchWatermark = findViewById(R.id.switchWatermark);
+        switchVisibleWatermark = findViewById(R.id.switchVisibleWatermark);
+        switchInvisibleWatermark = findViewById(R.id.switchInvisibleWatermark);
         switchFingerprint = findViewById(R.id.switchFingerprint);
         switchMetadata = findViewById(R.id.switchMetadata);
         radioHigh = findViewById(R.id.radioHigh);
@@ -39,14 +40,16 @@ public class ProtectionConfigActivity extends AppCompatActivity {
         btnBack.setOnClickListener(v -> finish());
 
         btnProtect.setOnClickListener(v -> {
-            boolean watermark = switchWatermark.isChecked();
+            boolean visibleWatermark = switchVisibleWatermark.isChecked();
+            boolean invisibleWatermark = switchInvisibleWatermark.isChecked();
             boolean fingerprint = switchFingerprint.isChecked();
             boolean removeMeta = switchMetadata.isChecked();
             String strength = radioHigh.isChecked() ? "high" : "standard";
 
             Intent intent = new Intent(ProtectionConfigActivity.this, ProcessingActivity.class);
             intent.putExtra("image_uri", imageUriString);
-            intent.putExtra("watermark", watermark);
+            intent.putExtra("visible_watermark", visibleWatermark);
+            intent.putExtra("invisible_watermark", invisibleWatermark);
             intent.putExtra("fingerprint", fingerprint);
             intent.putExtra("remove_metadata", removeMeta);
             intent.putExtra("strength", strength);

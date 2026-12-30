@@ -37,10 +37,10 @@ public class ProtectionViewModel extends AndroidViewModel {
     private final MutableLiveData<String> _errorMessage = new MutableLiveData<>();
     public LiveData<String> errorMessage = _errorMessage;
 
-    public void protectImage(File file, boolean invisibleWatermark, boolean ownershipFingerprint,
+    public void protectImage(File file, boolean visibleWatermark, boolean invisibleWatermark, boolean ownershipFingerprint,
                              boolean removeMetadata, String protectionStrength) {
         _isLoading.setValue(true);
-        repository.protectImage(file, invisibleWatermark, ownershipFingerprint, removeMetadata, protectionStrength,
+        repository.protectImage(file, visibleWatermark, invisibleWatermark, ownershipFingerprint, removeMetadata, protectionStrength,
                 new ImageRepository.RepositoryCallback<ProtectedImage>() {
                     @Override
                     public void onSuccess(ProtectedImage result) {

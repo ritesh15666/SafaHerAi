@@ -26,7 +26,7 @@ public class ProcessingActivity extends AppCompatActivity {
     private ProgressBar progressBar;
     private MaterialButton btnRetry, btnCancel;
     private File imageFile;
-    private boolean watermark, fingerprint, removeMeta;
+    private boolean visibleWatermark, invisibleWatermark, fingerprint, removeMeta;
     private String strength;
 
     @Override
@@ -42,7 +42,8 @@ public class ProcessingActivity extends AppCompatActivity {
         viewModel = new ViewModelProvider(this).get(ProtectionViewModel.class);
 
         String uriString = getIntent().getStringExtra("image_uri");
-        watermark = getIntent().getBooleanExtra("watermark", true);
+        visibleWatermark = getIntent().getBooleanExtra("visible_watermark", true);
+        invisibleWatermark = getIntent().getBooleanExtra("invisible_watermark", true);
         fingerprint = getIntent().getBooleanExtra("fingerprint", true);
         removeMeta = getIntent().getBooleanExtra("remove_metadata", false);
         strength = getIntent().getStringExtra("strength");
@@ -98,8 +99,8 @@ public class ProcessingActivity extends AppCompatActivity {
             btnRetry.setVisibility(View.VISIBLE);
             return;
         }
-        tvStatusMessage.setText("Uploading image & generating ownership fingerprint (Connecting to backend)...");
-        viewModel.protectImage(imageFile, watermark, fingerprint, removeMeta, strength);
+        tvStatusMessage.setText("Uploading image & applying watermarks / fingerprints...");
+        viewModel.protectImage(imageFile, visibleWatermark, invisibleWatermark, fingerprint, removeMeta, strength);
     }
 
     private File getFileFromUri(Context context, Uri uri) throws Exception {

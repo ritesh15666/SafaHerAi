@@ -59,8 +59,35 @@
                     android:orientation="vertical"
                     android:padding="20dp">
 
+                    <!-- Visible Watermark Switch -->
                     <com.google.android.material.switchmaterial.SwitchMaterial
-                        android:id="@+id/switchWatermark"
+                        android:id="@+id/switchVisibleWatermark"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="Visible Watermark"
+                        android:textColor="@color/safeher_text_main"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Embeds a semi-transparent SafeHer AI branding and Unique ID (SH-001-2026)."
+                        android:textColor="@color/safeher_text_secondary"
+                        android:textSize="12sp" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="16dp"
+                        android:background="@color/safeher_divider" />
+
+                    <!-- Invisible Watermark Switch -->
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/switchInvisibleWatermark"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:checked="true"
@@ -72,7 +99,6 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="0dp"
                         android:layout_marginTop="4dp"
                         android:text="Embeds a robust non-destructive signature in frequency domain to prove ownership."
                         android:textColor="@color/safeher_text_secondary"

@@ -35,6 +35,7 @@ public interface ApiService {
     @POST("api/v1/images/protect")
     Call<ProtectedImage> protectImage(
             @Part MultipartBody.Part file,
+            @Part("visible_watermark") RequestBody visibleWatermark,
             @Part("invisible_watermark") RequestBody invisibleWatermark,
             @Part("ownership_fingerprint") RequestBody ownershipFingerprint,
             @Part("remove_metadata") RequestBody removeMetadata,

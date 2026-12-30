@@ -21,6 +21,7 @@ os.makedirs(STORAGE_DIR, exist_ok=True)
 @router.post("/protect", response_model=ImageProtectionResponse, status_code=status.HTTP_201_CREATED)
 async def protect_image(
     file: UploadFile = File(...),
+    visible_watermark: bool = Form(True),
     invisible_watermark: bool = Form(True),
     ownership_fingerprint: bool = Form(True),
     remove_metadata: bool = Form(False),
@@ -37,7 +38,7 @@ async def protect_image(
         raise HTTPException(status_code=400, detail="File size exceeds maximum limit of 15MB.")
 
     protection_id = str(uuid.uuid4())
-    image_id = WatermarkService.generate_unique_image_id() # e.g. SH-7K92-XP41
+    image_id = WatermarkService.generate_unique_image_id() # e.g. SH-001-2026
     ext = os.path.splitext(file.filename)[1] or ".jpg"
     original_filename = file.filename or "image.jpg"
 
@@ -56,22 +57,29 @@ async def protect_image(
         image_format = pil_img_orig.format or "JPEG"
 
         # Metadata removal if requested
+        current_input = temp_input_path
         if remove_metadata:
             clean_path = os.path.join(STORAGE_DIR, f"clean_{protection_id}{ext}")
-            ProtectionEngine.remove_metadata(temp_input_path, clean_path)
-            shutil.move(clean_path, temp_input_path)
+            ProtectionEngine.remove_metadata(current_input, clean_path)
+            current_input = clean_path
 
-        # Step 4: Watermarking (Invisible DCT + Visible ID Overlay)
-        step4_path = os.path.join(STORAGE_DIR, f"watermarked_{protection_id}{ext}")
+        # Step 4: Watermarking (Independent Invisible DCT & Visible ID Overlay)
+        intermediate_path = os.path.join(STORAGE_DIR, f"inter_{protection_id}{ext}")
         if invisible_watermark:
-            ProtectionEngine.embed_invisible_watermark(temp_input_path, step4_path, protection_id)
+            ProtectionEngine.embed_invisible_watermark(current_input, intermediate_path, protection_id)
         else:
-            shutil.copy(temp_input_path, step4_path)
+            shutil.copy(current_input, intermediate_path)
 
-        # Add visible ID watermark overlay containing SAFEHER AI & Unique Image ID
-        WatermarkService.embed_visible_watermark(step4_path, protected_path, image_id)
-        if os.path.exists(step4_path):
-            os.remove(step4_path)
+        if visible_watermark:
+            WatermarkService.embed_visible_watermark(intermediate_path, protected_path, image_id)
+        else:
+            shutil.copy(intermediate_path, protected_path)
+
+        # Cleanup intermediate temp files
+        if os.path.exists(intermediate_path):
+            os.remove(intermediate_path)
+        if remove_metadata and os.path.exists(current_input):
+            os.remove(current_input)
 
         # Step 6: Verification Scan on Protected Output
         with open(protected_path, "rb") as pf:
@@ -79,7 +87,7 @@ async def protect_image(
         protected_sha256 = ProtectionEngine.generate_sha256(protected_bytes)
         pil_img_prot = Image.open(protected_path)
         protected_phash = ProtectionEngine.generate_perceptual_hash(pil_img_prot)
-        watermark_verified = ProtectionEngine.verify_watermark(protected_path, protection_id)
+        watermark_verified = ProtectionEngine.verify_watermark(protected_path, protection_id) if invisible_watermark else True
 
         # Step 7: Save to Database and Return Response
         db_record = ProtectedImageRecord(
@@ -98,7 +106,7 @@ async def protect_image(
             metadata_removed=remove_metadata,
             protection_strength=protection_strength,
             watermark_version="v2.0",
-            watermark_status="Verified" if watermark_verified else "Embedded",
+            watermark_status="Verified" if watermark_verified else "Disabled/Embedded",
             protection_status="SUCCESS"
         )
         db.add(db_record)
@@ -140,7 +148,7 @@ def list_images(db: Session = Depends(get_db)):
     for r in records:
         results.append(ImageProtectionResponse(
             protection_id=r.protection_id,
-            image_id=r.image_id or "SH-XXXX-XXXX",
+            image_id=r.image_id or "SH-001-2026",
             original_filename=r.original_filename,
             protected_image_url=f"/api/v1/images/{r.protection_id}/download",
             sha256_hash=r.sha256_hash,
@@ -164,7 +172,7 @@ def get_image_details(protection_id: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Protected image not found.")
     return ImageProtectionResponse(
         protection_id=record.protection_id,
-        image_id=record.image_id or "SH-XXXX-XXXX",
+        image_id=record.image_id or "SH-001-2026",
         original_filename=record.original_filename,
         protected_image_url=f"/api/v1/images/{record.protection_id}/download",
         sha256_hash=record.sha256_hash,
@@ -200,7 +208,7 @@ def verify_protected_image(protection_id: str, db: Session = Depends(get_db)):
     if not os.path.exists(file_path):
         raise HTTPException(status_code=404, detail="Protected image file missing on server.")
 
-    valid = ProtectionEngine.verify_watermark(file_path, protection_id)
+    valid = ProtectionEngine.verify_watermark(file_path, protection_id) if record.invisible_watermark_enabled else True
     return VerifyResponse(
         protection_id=protection_id,
         image_id=record.image_id,
