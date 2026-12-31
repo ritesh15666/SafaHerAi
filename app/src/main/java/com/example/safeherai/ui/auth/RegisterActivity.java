@@ -48,14 +48,8 @@ public class RegisterActivity extends AppCompatActivity {
     }
 
     private void registerUser() {
-        if (SupabaseConfig.DEMO_LOGIN_ENABLED) {
-            Toast.makeText(this, "Registration is disabled in demo mode.", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
         String fullName = etFullName.getText() != null ? etFullName.getText().toString().trim() : "";
         String email = etEmail.getText() != null ? etEmail.getText().toString().trim().toLowerCase(Locale.ROOT) : "";
-        // CRITICAL: Never trim or modify the password!
         String password = etPassword.getText() != null ? etPassword.getText().toString() : "";
 
         if (email.isEmpty() || password.isEmpty()) {
@@ -90,9 +84,19 @@ public class RegisterActivity extends AppCompatActivity {
                 if (response.isSuccessful() && response.body() != null) {
                     Map<String, Object> data = response.body();
                     String accessToken = (String) data.get("access_token");
+                    String refreshToken = (String) data.get("refresh_token");
+
+                    String userId = null;
+                    Object userObj = data.get("user");
+                    if (userObj instanceof Map) {
+                        Map<?, ?> userMap = (Map<?, ?>) userObj;
+                        if (userMap.containsKey("id")) {
+                            userId = (String) userMap.get("id");
+                        }
+                    }
 
                     if (accessToken != null) {
-                        tokenManager.saveAuthToken(accessToken, email, fullName.isEmpty() ? "SafeHer User" : fullName);
+                        tokenManager.saveSession(accessToken, refreshToken, userId, email, fullName.isEmpty() ? "SafeHer User" : fullName);
                         Toast.makeText(RegisterActivity.this, "Registration Successful", Toast.LENGTH_SHORT).show();
 
                         Intent intent = new Intent(RegisterActivity.this, MainActivity.class);
@@ -104,7 +108,13 @@ public class RegisterActivity extends AppCompatActivity {
                         finish();
                     }
                 } else {
-                    Toast.makeText(RegisterActivity.this, "Registration failed. Email may already be registered.", Toast.LENGTH_SHORT).show();
+                    String errDetail = "Registration failed. Email may already be registered.";
+                    try {
+                        if (response.errorBody() != null) {
+                            errDetail = response.errorBody().string();
+                        }
+                    } catch (Exception ignored) {}
+                    Toast.makeText(RegisterActivity.this, errDetail, Toast.LENGTH_LONG).show();
                 }
             }
 

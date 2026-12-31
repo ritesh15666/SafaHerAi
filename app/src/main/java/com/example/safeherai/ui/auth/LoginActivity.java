@@ -50,24 +50,10 @@ public class LoginActivity extends AppCompatActivity {
 
     private void loginUser() {
         String email = etEmail.getText() != null ? etEmail.getText().toString().trim().toLowerCase(Locale.ROOT) : "";
-        // CRITICAL: Never trim or modify the password!
         String password = etPassword.getText() != null ? etPassword.getText().toString() : "";
 
         if (email.isEmpty() || password.isEmpty()) {
             Toast.makeText(this, "Please enter email and password", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        // Temporary static login for testing when demo mode is enabled
-        if (SupabaseConfig.DEMO_LOGIN_ENABLED) {
-            if (email.equals("user@gmail.com") && password.equals("User@123")) {
-                tokenManager.saveAuthToken("demo-token-session", "User@gmail.com", "Demo User");
-                Toast.makeText(this, "Login Successful", Toast.LENGTH_SHORT).show();
-                startActivity(new Intent(LoginActivity.this, MainActivity.class));
-                finish();
-            } else {
-                Toast.makeText(this, "Invalid email or password.", Toast.LENGTH_SHORT).show();
-            }
             return;
         }
 
@@ -93,17 +79,22 @@ public class LoginActivity extends AppCompatActivity {
                 if (response.isSuccessful() && response.body() != null) {
                     Map<String, Object> data = response.body();
                     String accessToken = (String) data.get("access_token");
+                    String refreshToken = (String) data.get("refresh_token");
                     
+                    String userId = null;
                     String userEmail = email;
                     Object userObj = data.get("user");
                     if (userObj instanceof Map) {
                         Map<?, ?> userMap = (Map<?, ?>) userObj;
+                        if (userMap.containsKey("id")) {
+                            userId = (String) userMap.get("id");
+                        }
                         if (userMap.containsKey("email")) {
                             userEmail = (String) userMap.get("email");
                         }
                     }
 
-                    tokenManager.saveAuthToken(accessToken, userEmail, "SafeHer User");
+                    tokenManager.saveSession(accessToken, refreshToken, userId, userEmail, "SafeHer User");
                     Toast.makeText(LoginActivity.this, "Login Successful", Toast.LENGTH_SHORT).show();
 
                     startActivity(new Intent(LoginActivity.this, MainActivity.class));
