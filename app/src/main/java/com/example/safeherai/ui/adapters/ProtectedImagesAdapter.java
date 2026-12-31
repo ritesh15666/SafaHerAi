@@ -44,7 +44,8 @@ public class ProtectedImagesAdapter extends RecyclerView.Adapter<ProtectedImages
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         ProtectedImage image = images.get(position);
         holder.tvImageName.setText(image.getOriginalFilename());
-        holder.tvProtectionDate.setText("ID: " + image.getProtectionId().substring(0, 8) + "...");
+        String displayId = image.getImageId() != null ? image.getImageId() : "SH-001-2026";
+        holder.tvProtectionDate.setText("ID: " + displayId);
         holder.tvStatus.setText("Status: " + image.getWatermarkStatus());
 
         String imageUrl = com.example.safeherai.data.network.ApiClient.BASE_URL.replaceAll("/$", "") + image.getProtectedImageUrl();
