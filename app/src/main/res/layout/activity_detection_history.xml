@@ -12,6 +12,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
+        android:orientation="horizontal"
         app:layout_constraintTop_toTopOf="parent">
 
         <ImageButton
@@ -23,13 +24,23 @@
             android:contentDescription="Back" />
 
         <TextView
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
-            android:text="Detection History &amp; Matches"
+            android:layout_weight="1"
+            android:text="Detection History"
             android:textColor="@color/safeher_text_main"
             android:textSize="20sp"
             android:textStyle="bold" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnScanNow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:backgroundTint="@color/safeher_primary"
+            android:text="Scan Now"
+            android:textColor="@color/white"
+            app:cornerRadius="10dp" />
     </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView
@@ -44,7 +55,7 @@
         android:id="@+id/tvEmptyMatches"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="No reuse matches detected yet.\nMonitoring is active (Notify Me Only)."
+        android:text="No reuse matches detected yet.\nTap 'Scan Now' to check for unauthorized reuse."
         android:textAlignment="center"
         android:textColor="@color/safeher_text_secondary"
         android:textSize="14sp"

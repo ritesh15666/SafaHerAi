@@ -16,9 +16,11 @@ import com.example.safeherai.data.model.ImageMatch;
 import com.example.safeherai.data.network.ApiClient;
 import com.example.safeherai.data.network.ApiService;
 import com.example.safeherai.ui.adapters.ImageMatchesAdapter;
+import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -38,10 +40,12 @@ public class DetectionHistoryActivity extends AppCompatActivity {
         protectionId = getIntent().getStringExtra("protection_id");
 
         ImageButton btnBack = findViewById(R.id.btnBack);
+        MaterialButton btnScanNow = findViewById(R.id.btnScanNow);
         rvMatches = findViewById(R.id.rvMatches);
         tvEmptyMatches = findViewById(R.id.tvEmptyMatches);
 
         btnBack.setOnClickListener(v -> finish());
+        btnScanNow.setOnClickListener(v -> triggerScan());
 
         rvMatches.setLayoutManager(new LinearLayoutManager(this));
         adapter = new ImageMatchesAdapter(new ArrayList<>(), match -> {
@@ -56,6 +60,31 @@ public class DetectionHistoryActivity extends AppCompatActivity {
         rvMatches.setAdapter(adapter);
 
         fetchMatches();
+    }
+
+    private void triggerScan() {
+        if (protectionId == null) {
+            Toast.makeText(this, "Protection ID missing.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Toast.makeText(this, "Scanning authorized feeds for image reuse...", Toast.LENGTH_SHORT).show();
+        ApiService apiService = ApiClient.getApiService(this);
+        apiService.scanImageMatches(protectionId).enqueue(new Callback<Map<String, Object>>() {
+            @Override
+            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                if (response.isSuccessful()) {
+                    Toast.makeText(DetectionHistoryActivity.this, "Scan completed successfully.", Toast.LENGTH_SHORT).show();
+                    fetchMatches();
+                } else {
+                    Toast.makeText(DetectionHistoryActivity.this, "Scan failed.", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                Toast.makeText(DetectionHistoryActivity.this, "Scan network error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     private void fetchMatches() {
